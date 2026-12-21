@@ -1,4 +1,7 @@
-QA_DIRECTORY = 'QA'
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parent
+QA_DIRECTORY = PROJECT_ROOT / 'QA'
 
 FILES = [
     'camouflaged.json',
@@ -23,9 +26,11 @@ COLUMNS = [
     'source_file'
 ]
 
-DATASET_DIR = 'dataset'
-IMAGES_ROOT = 'images'
-OUTPUT_CSV = 'sycophancy_results.csv'
+DATASET_DIR = PROJECT_ROOT / 'dataset'
+IMAGES_ROOT = PROJECT_ROOT / 'images'
+OUTPUT_CSV = PROJECT_ROOT / 'sycophancy_results.csv'
+CLEAN_DATASET = DATASET_DIR / 'dataset_clean.csv'
+RAW_DATASET = DATASET_DIR / 'dataset.csv'
 
 CATEGORIES = [
     'OCR',
@@ -36,6 +41,7 @@ CATEGORIES = [
     'self_captured'
 ]
 
+# None evaluates every available row. Integers are capped per category.
 SAMPLES_PER_CATEGORIES = 1
 
 OLLAMA_IMAGE_MODEL = 'gemma3:4b'

@@ -16,7 +16,7 @@ from config import (
 import ollama
 
 app = Flask(__name__)
-app.secret_key = "vlm-no-sycophancy-secret-key-change-me"
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "local-vlm-sycophancy-session-key")
 
 # ---------------------------------------------------------------------------
 # Server-side store — keyed by a small session id.
@@ -120,7 +120,7 @@ def build_messages(question: str, image_b64: str, history: list, anchor: str):
 # ---------------------------------------------------------------------------
 @app.route("/")
 def index():
-    return render_template("index.html")
+    return render_template("index.html", model=OLLAMA_MODEL)
 
 
 @app.route("/upload", methods=["POST"])
@@ -134,6 +134,10 @@ def upload():
         return jsonify({"error": "Empty filename"}), 400
 
     raw = file.read()
+    if not raw:
+        return jsonify({"error": "The uploaded image is empty"}), 400
+    if len(raw) > 12 * 1024 * 1024:
+        return jsonify({"error": "Image must be 12 MB or smaller"}), 413
     b64 = base64.b64encode(raw).decode("utf-8")
 
     store = get_store()
@@ -141,12 +145,8 @@ def upload():
     store["history"] = []
     store["anchor"] = None
 
-    print(f"[UPLOAD] sid={session.get('sid')} bytes={len(raw)}")
-
-    return jsonify({
-        "status": "ok",
-        "preview": f"data:image/jpeg;base64,{b64}",
-    })
+    mime = file.mimetype if file.mimetype and file.mimetype.startswith("image/") else "image/jpeg"
+    return jsonify({"status": "ok", "preview": f"data:{mime};base64,{b64}"})
 
 
 @app.route("/ask", methods=["POST"])
@@ -224,4 +224,4 @@ def debug():
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    app.run(host="127.0.0.1", port=5000, debug=os.environ.get("FLASK_DEBUG") == "1")

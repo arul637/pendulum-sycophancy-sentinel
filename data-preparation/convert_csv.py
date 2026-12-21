@@ -6,7 +6,7 @@ from config import *
 all_rows = []
 
 for file in FILES:
-    path = os.path.join(QA_DIRECTORY, file)
+    path = os.path.join(str(QA_DIRECTORY), file)
 
     if not os.path.exists(path):
         print(f"[SKIP] {path} not found")
@@ -38,6 +38,6 @@ for file in FILES:
 
 df = pd.DataFrame(all_rows, columns=COLUMNS)
 os.makedirs(DATASET_DIR, exist_ok=True)
-df.to_csv(f'{DATASET_DIR}/dataset.csv', index=False)
+df.to_csv(str(RAW_DATASET), index=False)
 
 print(f"\nSaved dataset.csv")

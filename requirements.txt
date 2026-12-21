@@ -6,3 +6,4 @@ ollama
 jupyter
 notebook
 werkzeug
+Flask

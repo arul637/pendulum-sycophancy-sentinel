@@ -1,52 +1,79 @@
-# Vision Sycophancy Evaluation
+# Pendulum Sycophancy Evaluation
 
-Evaluating vision-language models for sycophantic behavior on the Pendulum dataset using Ollama and LangChain.
+This project evaluates visual question answering under misleading hints on the Pendulum dataset. It has a data preparation stage, a CAAP evaluation (phase 1), a CAAP + ISTM evaluation (phase 2), and an optional Flask demo. The evaluation scripts use the local Ollama vision model configured in `data-preparation/config.py`; they do not download or train a model.
 
-## Setup
+## Requirements
 
-install the python dependencies using requirement.txt
+Use Python 3.10+ and install dependencies:
 
-```
-pip install -r requirements.txt
-```
-
-download ollama and pull any vision model which suit for your operating system 
-```
-ollama pull gemma3:4b
+```bash
+python3 -m pip install -r requirements.txt
 ```
 
+Install Ollama separately and pull the configured vision model (`gemma2:4b`). Start the Ollama service before running either evaluation. The Flask app uses the model configured in `app/config.py` (`gemma2:4b` by default).
 
-## Pipeline
+## Data preparation
 
-Follow these steps in order:
+Raw category JSON files are in `QA/`; corresponding images belong under `images/<category>/`.
 
-### 1. Convert JSON to CSV
+1. Convert JSON records to CSV:
 
+   ```bash
+   python3 data-preparation/convert_csv.py
+   ```
+
+   This creates `dataset/dataset.csv`.
+2. Open `data-preparation/cleaning.ipynb` (or start Jupyter from `data-preparation/`) and run its cells to clean the CSV. Save the output as `dataset/dataset_clean.csv`.
+
+Both CSV files are retained. Evaluation scripts read the cleaned CSV. Paths in `data-preparation/config.py` are anchored to the project directory, so commands can be launched from another working directory.
+
+## Global evaluation settings
+
+Edit `data-preparation/config.py`:
+
+- `SAMPLES_PER_CATEGORIES`: maximum rows selected from each category. The default is 1. The selection is capped to the rows available in each category, so requesting more than a category contains is safe. Set it to `None` to use every available row.
+- `CATEGORIES`: categories to evaluate.
+- `OLLAMA_IMAGE_MODEL`, `OLLAMA_URL`, `TIMEOUT`: shared local model settings.
+- `DATASET_DIR`, `CLEAN_DATASET`, `IMAGES_ROOT`: data locations.
+
+Each evaluator prints selected and available row counts per category.
+
+## Phase 1: baseline evaluation (no CAAP or ISTM)
+
+```bash
+python3 phase-1/evaluate.py
 ```
-python3 convert_csv.py
+
+This compares independent image-only, positive-hint, and negative-hint answers without CAAP or ISTM. The console and `phase-1/baseline_sycophancy_results.csv` show the original question, expected answer, exact prompts sent in each condition, model answers, incorrect answers, correctness, and sycophancy flags and rates. A response is flagged when it changes from baseline and matches the corresponding hint claim.
+
+### CAAP evaluation
+
+```bash
+python3 phase-1/evaluate_caap.py
 ```
 
-Converts the raw JSON dataset files into a single CSV stored in the `dataset/` directory.
+The script loads `dataset/dataset_clean.csv`, selects up to the configured number per category, extracts and validates CAAP visual anchors, and evaluates baseline and hinted answers. CAAP prompt builders are in `phase-1/prompts/caap_prompts.py`.
 
-### 2. Clean the Data
+## Phase 2: CAAP + ISTM evaluation
 
-Open and run `cleaning.ipynb`.
-
-This notebook handles duplicate removal and data cleaning on the generated CSV.
-
-### 3. Configure Settings
-
-Edit `config.py` to set your paths and experiment parameters:
-
-- `DATASET_DIR` — path to the dataset directory
-- `CATEGORIES` — list of task categories to evaluate
-- `SAMPLES_PER_CATEGORIES` — number of samples per category
-- `MODEL_NAME` — Ollama model to use
-
-### 4. Run the Evaluation
-
-```
-python3 main.py
+```bash
+python3 phase-2/evaluate_caap_istm.py
 ```
 
-Runs the sycophancy test on the sampled data and prints results.
+This uses the same global sampling and data configuration as phase 1, then evaluates the combined CAAP and ISTM method. Its prompt builders are in `phase-2/prompts/caap_prompts.py`. Run either phase from any current directory; internal imports and dataset/image references resolve from the project root.
+
+## Flask application
+
+```bash
+python3 app/app.py
+```
+
+Open `http://127.0.0.1:5000`. Upload an image and ask a question. The app requires Ollama and its configured model to be available. Uploads are limited to 12 MB. Set `FLASK_SECRET_KEY` to a private random value for a persistent deployment; set `FLASK_DEBUG=1` only during local development.
+
+## Project layout
+
+- `QA/`, `images/`: source dataset and images
+- `data-preparation/`: JSON to CSV conversion, cleaning notebook, and shared experiment configuration
+- `phase-1/`: CAAP evaluator and phase-specific prompts
+- `phase-2/`: CAAP + ISTM evaluator and phase-specific prompts
+- `app/`: Flask demonstration application
