@@ -1,4 +1,42 @@
-/images
+# Large image files used during data preparation
+/data-preparation/images/
+/images/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local Python environments
+.venv/
+venv/
+env/
+
+# Local secrets and environment settings
+.env
+.env.*
+!.env.example
+
+# Notebook checkpoints
+.ipynb_checkpoints/
+
+# Build and packaging output
+build/
+dist/
+*.egg-info/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.swp
+
+# Operating system and editor files
 .DS_Store
-/__pycache__/*
-app/__pycache__/*
+Thumbs.db
+.idea/
+.vscode/
